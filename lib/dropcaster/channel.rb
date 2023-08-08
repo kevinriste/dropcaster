@@ -3,6 +3,7 @@
 require 'erb'
 require 'uri'
 require 'dropcaster/logging'
+require 'parallel'
 
 module Dropcaster
   #
@@ -25,12 +26,14 @@ module Dropcaster
     # * <tt>:url</tt> - URL to the podcast
     # * <tt>:description</tt> - Short description of the podcast (a few words)
     #
-    def initialize(sources, attributes)
+    def initialize(sources, attributes, loggerToUse, parallel_options)
       # Assert mandatory attributes
       %i[title url description].each { |attr|
         raise MissingAttributeError.new(attr) if attributes[attr].blank?
       }
 
+      @logger = loggerToUse
+      @parallel_options = parallel_options
       @attributes = attributes
       @attributes[:explicit] = yes_no_or_input(attributes[:explicit])
       @source_files = []
@@ -82,33 +85,53 @@ module Dropcaster
     # Returns all items (episodes) of this channel, ordered by newest-first.
     #
     def items
-      all_items = []
-      @source_files.each { |src|
-        item = Item.new(src)
+      if @parallel_options[:type] == "none"
+        all_items = @source_files.map { |src|
+          process_file(src)
+        }
+      end
+      
+      if @parallel_options[:type] == "threads"
+        all_items = Parallel.map(@source_files, in_threads: @parallel_options[:level].to_i) { |src|
+          process_file(src)
+        }
+      end
 
-        logger.debug("Adding new item from file #{src}")
+      if @parallel_options[:type] == "processes"
+        all_items = Parallel.map(@source_files, in_processes: @parallel_options[:level].to_i) { |src|
+          process_file(src)
+        }
+      end
 
-        # set author and image_url from channel if empty
-        if item.tag.artist.blank?
-          logger.info("#{src} has no artist, using the channel's author")
-          item.tag.artist = @attributes[:author]
-        end
+      all_items.sort do |x, y|
+        comparison = y.pub_date <=> x.pub_date
+        comparison.zero? ? x.uuid <=> y.uuid : comparison
+      end
+    end
 
-        if item.image_url.blank?
-          logger.info("#{src} has no image URL set, using the channel's image URL")
-          item.image_url = @attributes[:image_url]
-        end
+    def process_file(src)
+      item = Item.new(src)
 
-        # construct absolute URL, based on the channel's enclosures_url attribute
-        item.url = URI.parse(enclosures_url) + item.file_path.each_filename.map { |p| url_encode(p) }.join('/')
+      logger.debug("Adding new item from file #{src}")
 
-        # Warn if keyword count is larger than recommended
-        assert_keyword_count(item.keywords)
+      # set author and image_url from channel if empty
+      if item.tag.artist.blank?
+        logger.info("#{src} has no artist, using the channel's author")
+        item.tag.artist = @attributes[:author]
+      end
 
-        all_items << item
-      }
+      if item.image_url.blank?
+        logger.info("#{src} has no image URL set, using the channel's image URL")
+        item.image_url = @attributes[:image_url]
+      end
 
-      all_items.sort { |x, y| y.pub_date <=> x.pub_date }
+      # construct absolute URL, based on the channel's enclosures_url attribute
+      item.url = URI.parse(enclosures_url) + item.file_path.each_filename.map { |p| url_encode(p) }.join('/')
+
+      # Warn if keyword count is larger than recommended
+      assert_keyword_count(item.keywords)
+
+      item
     end
 
     # from http://stackoverflow.com/questions/4136248

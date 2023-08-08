@@ -24,6 +24,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'bundler'
   spec.add_dependency 'nokogiri'
   spec.add_dependency 'null-logger'
+  spec.add_dependency 'parallel'
   spec.add_dependency 'ruby-mp3info'
 
   spec.add_development_dependency 'bundler', '>= 2.1'

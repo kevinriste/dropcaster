@@ -32,6 +32,10 @@ require 'dropcaster/log_formatter'
 options = {}
 options[:auto_detect_channel_file] = true
 
+parallel_options = {}
+parallel_options[:type] = "none"
+parallel_options[:level] = 10
+
 logger = Logger.new($stderr).tap do |l|
   l.level = Logger::WARN
   l.formatter = Dropcaster::LogFormatter.new
@@ -69,6 +73,16 @@ OptionParser.new do |opts|
   opts.on('--subtitle STRING', "Use STRING as the channel's subtitle. Overrides settings read from channel definition file.") do |subtitle|
     logger.info "Setting channel subtitle to '#{subtitle}' via command line"
     options[:subtitle] = subtitle
+  end
+
+  opts.on('--parallel_type STRING', "Use STRING type of parallel processing; either processes, threads or ractors") do |parallel_type|
+    logger.info "Setting parallel type to '#{parallel_type}' via command line"
+    parallel_options[:type] = parallel_type
+  end
+
+  opts.on('--parallel_level NUMBER', "Use NUMBER of threads or processes to process files in parallel.") do |parallel_level|
+    logger.info "Setting parallel level to '#{parallel_level}' via command line"
+    parallel_options[:level] = parallel_level
   end
 
   opts.on('--url URL', "Use URL as the channel's url. Overrides settings read from channel definition file.") do |url|
@@ -122,7 +136,7 @@ end
 
 logger.info "Generating the channel with these options: #{options.inspect}"
 begin
-  puts Dropcaster::Channel.new(sources, options).to_rss
+  puts Dropcaster::Channel.new(sources, options, logger, parallel_options).to_rss
 rescue StandardError
   logger.error $ERROR_INFO.message
   $ERROR_INFO.backtrace.each do |line|
