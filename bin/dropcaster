@@ -136,7 +136,7 @@ end
 
 logger.info "Generating the channel with these options: #{options.inspect}"
 begin
-  puts Dropcaster::Channel.new(sources, options, logger, parallel_options).to_rss
+  puts Dropcaster::Channel.new(sources, options, parallel_options).to_rss
 rescue StandardError
   logger.error $ERROR_INFO.message
   $ERROR_INFO.backtrace.each do |line|

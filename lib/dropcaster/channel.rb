@@ -26,13 +26,12 @@ module Dropcaster
     # * <tt>:url</tt> - URL to the podcast
     # * <tt>:description</tt> - Short description of the podcast (a few words)
     #
-    def initialize(sources, attributes, loggerToUse, parallel_options)
+    def initialize(sources, attributes, parallel_options)
       # Assert mandatory attributes
       %i[title url description].each { |attr|
         raise MissingAttributeError.new(attr) if attributes[attr].blank?
       }
 
-      @logger = loggerToUse
       @parallel_options = parallel_options
       @attributes = attributes
       @attributes[:explicit] = yes_no_or_input(attributes[:explicit])

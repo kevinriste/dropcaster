@@ -6,6 +6,7 @@ PATH
       bundler
       nokogiri
       null-logger
+      parallel
       ruby-mp3info
 
 GEM
@@ -350,4 +351,4 @@ DEPENDENCIES
   rubocop-rake
 
 BUNDLED WITH
-   2.2.15
+   2.6.3
