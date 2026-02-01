@@ -15,7 +15,27 @@ Gem::Specification.new do |spec|
   spec.homepage      = 'https://github.com/nerab/dropcaster'
   spec.license       = 'MIT'
 
-  spec.files         = `git ls-files -z`.split("\x0")
+  spec.files         = Dir.chdir(__dir__) do
+    Dir[
+      'bin/**/*',
+      'lib/**/*',
+      'templates/**/*',
+      'doc/**/*',
+      'test/**/*',
+      'website/**/*',
+      'README*',
+      'LICENSE*',
+      'CONTRIBUTING*',
+      'VISION*',
+      'Gemfile',
+      'Gemfile.lock',
+      'Rakefile',
+      'dropcaster.gemspec',
+      'Guardfile',
+      '.document',
+      '.gemnasium.yml'
+    ].select { |f| File.file?(f) }
+  end
   spec.executables   = spec.files.grep(%r{^bin/}) { |f| File.basename(f) }
   spec.test_files    = spec.files.grep(%r{^(test|spec|features)/})
   spec.require_paths = ['lib']
